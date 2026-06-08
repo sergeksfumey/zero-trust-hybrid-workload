@@ -249,7 +249,7 @@ Sentinel hybrid-specific detections:
 ---
 
 ## Repository Structure
-
+```
 zero-trust-hybrid-workload/
 ├── terraform/
 │   ├── modules/
@@ -272,7 +272,7 @@ zero-trust-hybrid-workload/
 │   └── hybrid-identity-guide.md
 └── pipelines/
     └── azure-pipelines.yml
-
+```
 ---
 
 ## Future Evolution
