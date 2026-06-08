@@ -1,0 +1,21 @@
+// Entra Connect Synchronisation Health Monitoring
+// Data source: EntraConnectHealth_CL (custom log from Configure-EntraConnect.ps1)
+// Alerts when sync is delayed or PHS is disabled
+
+EntraConnectHealth_CL
+| where TimeGenerated > ago(2h)
+| extend
+    SyncDelayed  = tobool(column_ifexists("SyncDelayed_b", false)),
+    SyncAge      = toint(column_ifexists("SyncAgeMinutes_d", 0)),
+    PHSEnabled   = tobool(column_ifexists("PHSEnabled_b", true)),
+    Status       = tostring(column_ifexists("Status_s", "Unknown"))
+| project
+    TimeGenerated,
+    ComputerName  = tostring(column_ifexists("ComputerName_s", "")),
+    LastSyncTime  = tostring(column_ifexists("LastSyncTime_s", "")),
+    SyncAge,
+    SyncDelayed,
+    PHSEnabled,
+    Status
+| where SyncDelayed == true or PHSEnabled == false
+| order by TimeGenerated desc

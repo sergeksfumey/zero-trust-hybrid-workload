@@ -1,0 +1,34 @@
+// On-Premises Compromise Pivoting to Cloud -- Hybrid Attack Detection
+// MITRE ATT&CK: T1078 (Valid Accounts) T1550 (Use Alternate Auth Material)
+// Data sources: SecurityAlert (MDI) + SigninLogs (Entra ID)
+// Detects: On-prem MDI alert followed by Entra ID sign-in from same identity within 60 min
+
+let MDIAlerts = SecurityAlert
+    | where TimeGenerated > ago(2h)
+    | where ProductName == "Azure Advanced Threat Protection"
+    | where AlertSeverity in ("High", "Medium")
+    | extend CompromisedUser = tostring(Entities[0].Name)
+    | project MDIAlertTime = TimeGenerated, CompromisedUser, AlertName, AlertSeverity;
+
+let CloudSignIns = SigninLogs
+    | where TimeGenerated > ago(3h)
+    | where ResultType == "0"
+    | extend UserName = tostring(split(UserPrincipalName, "@")[0])
+    | project SignInTime = TimeGenerated, UserPrincipalName, UserName, IPAddress, AppDisplayName, Location;
+
+MDIAlerts
+| join kind=inner CloudSignIns on $left.CompromisedUser == $right.UserName
+| where SignInTime > MDIAlertTime
+| extend TimeDeltaMinutes = datetime_diff("minute", SignInTime, MDIAlertTime)
+| where TimeDeltaMinutes < 60
+| project
+    MDIAlertTime,
+    SignInTime,
+    CompromisedUser,
+    AlertName,
+    AlertSeverity,
+    CloudSignInIP  = IPAddress,
+    CloudApp       = AppDisplayName,
+    Location,
+    TimeDeltaMinutes
+| order by TimeDeltaMinutes asc

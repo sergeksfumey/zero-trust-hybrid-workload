@@ -1,0 +1,6 @@
+# Copy to prod.tfvars -- DO NOT commit to version control
+
+resource_group_name         = "rg-zero-trust-hybrid-prod"
+location                    = "westeurope"
+network_watcher_name        = "<network-watcher-name>"
+flow_log_storage_account_id = "<storage-account-resource-id>"

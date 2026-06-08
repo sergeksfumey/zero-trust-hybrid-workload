@@ -1,0 +1,20 @@
+// Azure Bastion Session Audit Trail
+// Data source: AzureDiagnostics (Bastion diagnostic logs)
+// All admin sessions via Bastion logged with user identity and target VM
+
+AzureDiagnostics
+| where TimeGenerated > ago(7d)
+| where Category == "BastionAuditLogs"
+| extend
+    SessionUser  = tostring(column_ifexists("userName_s", "")),
+    TargetVM     = tostring(column_ifexists("targethost_s", "")),
+    Protocol     = tostring(column_ifexists("protocol_s", "")),
+    SessionState = tostring(column_ifexists("sessionstate_s", ""))
+| project
+    TimeGenerated,
+    SessionUser,
+    TargetVM,
+    Protocol,
+    SessionState,
+    ResourceGroup
+| order by TimeGenerated desc
